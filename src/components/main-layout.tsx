@@ -27,7 +27,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenuItem key={item.href}>
                    <Link href={item.href} passHref>
                     <SidebarMenuButton
-                      variant={pathname === item.href ? "default" : "outline"}
+                      variant={pathname.startsWith(item.href) ? "default" : "outline"}
                       size="lg"
                       className="[&>svg]:size-5"
                       tooltip={{
