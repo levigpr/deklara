@@ -33,65 +33,85 @@ export default function Home() {
   const [step, setStep] = useState<Step>('upload')
   const [isLoading, setIsLoading] = useState(false)
   const [processedData, setProcessedData] = useState<ProcessedData>({ ventas: [], compras: [] })
-  const [fileCount, setFileCount] = useState(0)
+  const [processingStatus, setProcessingStatus] = useState<{ total: number, current: number, fileName: string }>({ total: 0, current: 0, fileName: '' });
   const { toast } = useToast()
 
   const handleFileProcess = async (ventasFiles: File[], comprasFiles: File[]) => {
-    setIsLoading(true)
-    setFileCount(ventasFiles.length + comprasFiles.length);
-    const allFiles = [...ventasFiles, ...comprasFiles]
+    setIsLoading(true);
+    const totalFiles = ventasFiles.length + comprasFiles.length;
+    setProcessingStatus({ total: totalFiles, current: 0, fileName: '' });
 
-    try {
-      const resultsVentas: Venta[] = []
-      const resultsCompras: Compra[] = []
+    const resultsVentas: Venta[] = [];
+    const resultsCompras: Compra[] = [];
+    let filesProcessed = 0;
+    let errorOccurred = false;
 
-      for (const file of ventasFiles) {
-        const dataUrl = await fileToDataUrl(file)
-        const fileType = file.name.split('.').pop()?.toLowerCase() as 'pdf' | 'excel' | 'json' | 'xml';
-        const result = await processDocumentAction(dataUrl, fileType, 'Ventas')
-        if (result.error || !result.data) {
-          throw new Error(`Error en ${file.name}: ${result.error}` || 'Error al procesar el documento de venta.')
+    const processFile = async (file: File, annexType: 'Ventas' | 'Compras') => {
+        if (errorOccurred) return;
+        filesProcessed++;
+        setProcessingStatus({ total: totalFiles, current: filesProcessed, fileName: file.name });
+        try {
+            const dataUrl = await fileToDataUrl(file);
+            const fileType = file.name.split('.').pop()?.toLowerCase() as 'pdf' | 'excel' | 'json' | 'xml';
+            const result = await processDocumentAction(dataUrl, fileType, annexType);
+
+            if (result.error || !result.data) {
+                throw new Error(result.error || `Error al procesar ${annexType}.`);
+            }
+            
+            if (annexType === 'Ventas') {
+                resultsVentas.push(...(result.data.extractedData as Venta[]));
+            } else {
+                resultsCompras.push(...(result.data.extractedData as Compra[]));
+            }
+        } catch (error) {
+            errorOccurred = true;
+            const errorMessage = error instanceof Error ? error.message : 'Ocurrió un error desconocido';
+            toast({
+                variant: 'destructive',
+                title: `Error en ${file.name}`,
+                description: errorMessage,
+            });
+            setStep('upload');
+            setProcessedData({ ventas: [], compras: [] });
         }
-        resultsVentas.push(...(result.data.extractedData as Venta[]))
-      }
+    };
 
-      for (const file of comprasFiles) {
-        const dataUrl = await fileToDataUrl(file)
-        const fileType = file.name.split('.').pop()?.toLowerCase() as 'pdf' | 'excel' | 'json' | 'xml';
-        const result = await processDocumentAction(dataUrl, fileType, 'Compras')
-        if (result.error || !result.data) {
-          throw new Error(`Error en ${file.name}: ${result.error}` || 'Error al procesar el documento de compra.')
+    for (const file of ventasFiles) {
+        await processFile(file, 'Ventas');
+        if (errorOccurred) break;
+    }
+
+    if (!errorOccurred) {
+        for (const file of comprasFiles) {
+            await processFile(file, 'Compras');
+            if (errorOccurred) break;
         }
-        resultsCompras.push(...(result.data.extractedData as Compra[]))
-      }
+    }
 
-      setProcessedData({ ventas: resultsVentas, compras: resultsCompras });
-      setStep('review')
-      toast({
-        title: '¡Éxito!',
-        description: `Se procesaron ${allFiles.length} documentos.`,
-      })
+    setIsLoading(false);
+    setProcessingStatus({ total: 0, current: 0, fileName: '' });
 
-    } catch (error) {
-      console.error(error)
-      const errorMessage = error instanceof Error ? error.message : 'Ocurrió un error desconocido'
-      toast({
-        variant: 'destructive',
-        title: 'Error en el Procesamiento',
-        description: errorMessage,
-      })
-      setStep('upload');
-      setProcessedData({ ventas: [], compras: [] });
-    } finally {
-      setIsLoading(false)
-      setFileCount(0)
+    if (!errorOccurred && totalFiles > 0) {
+        setProcessedData({ ventas: resultsVentas, compras: resultsCompras });
+        setStep('review');
+        toast({
+            title: '¡Éxito!',
+            description: `Se procesaron ${totalFiles} documentos.`,
+        });
+    } else if (totalFiles === 0) {
+        toast({
+            variant: "destructive",
+            title: "No hay archivos",
+            description: "Por favor, cargue al menos un archivo.",
+        });
     }
   }
 
   const handleReset = () => {
     setStep('upload')
     setProcessedData({ ventas: [], compras: [] })
-    setFileCount(0)
+    setProcessingStatus({ total: 0, current: 0, fileName: '' })
   }
 
   const handleDataUpdate = (newData: ProcessedData) => {
@@ -100,9 +120,6 @@ export default function Home() {
   
   const getReviewTitle = () => {
     const { ventas, compras } = processedData;
-    const totalFiles = (ventas.length > 0 ? 1 : 0) + (compras.length > 0 ? 1 : 0)
-    if(totalFiles === 0 && fileCount > 0) return `Revisando: ${fileCount} Documento(s)`
-    
     let parts = []
     if (ventas.length > 0) parts.push(`${ventas.length} de Ventas`)
     if (compras.length > 0) parts.push(`${compras.length} de Compras`)
@@ -167,7 +184,8 @@ export default function Home() {
               <div className="flex h-full items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                  <p className="text-muted-foreground">Procesando {fileCount} documento(s) con IA...</p>
+                  <p className="text-muted-foreground">Procesando {processingStatus.current} de {processingStatus.total}...</p>
+                  <p className="text-sm text-muted-foreground font-mono">{processingStatus.fileName}</p>
                 </div>
               </div>
             ) : step === 'upload' ? (
