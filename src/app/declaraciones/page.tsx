@@ -2,9 +2,6 @@
 
 import { useState } from 'react'
 import type { Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
-import {
-  SidebarInset,
-} from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import DocumentUpload from '@/components/document-upload'
 import DataReview from '@/components/data-review'
@@ -117,7 +114,7 @@ export default function DeclaracionesPage() {
 
 
   return (
-    <SidebarInset>
+    <>
       <header className="flex h-16 items-center border-b bg-background px-6 shrink-0">
         <div className="flex items-center gap-4">
             <h1 className="text-xl font-semibold">
@@ -130,7 +127,7 @@ export default function DeclaracionesPage() {
             </div>
         )}
       </header>
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto p-6 bg-white">
         {isLoading ? (
             <div className="flex h-full items-center justify-center">
             <div className="flex flex-col items-center gap-4">
@@ -148,6 +145,6 @@ export default function DeclaracionesPage() {
             />
         ) : null}
       </main>
-    </SidebarInset>
+    </>
   )
 }
