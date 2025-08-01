@@ -5,8 +5,8 @@ import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function HistorialPage() {
   return (
-    <SidebarInset className="flex flex-col">
-      <header className="flex h-16 items-center justify-between border-b bg-card px-6 shrink-0">
+    <SidebarInset className="flex flex-col md:rounded-2xl">
+      <header className="flex h-16 items-center justify-between border-b bg-card px-6 shrink-0 md:rounded-t-2xl">
         <div className="flex items-center gap-4">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold">Historial</h1>
