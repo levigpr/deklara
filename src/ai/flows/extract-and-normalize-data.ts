@@ -73,7 +73,12 @@ export async function extractAndNormalizeData(input: ExtractAndNormalizeDataInpu
 
 const prompt = ai.definePrompt({
   name: 'extractAndNormalizeDataPrompt',
-  input: {schema: ExtractAndNormalizeDataInputSchema},
+  input: {
+    schema: ExtractAndNormalizeDataInputSchema.extend({
+      isVentas: z.boolean().optional(),
+      isCompras: z.boolean().optional(),
+    }),
+  },
   output: {schema: ExtractAndNormalizeDataOutputSchema},
   prompt: `Eres un experto en extracción y normalización de datos para declaraciones de impuestos en El Salvador, específicamente para el formulario F07v14 (año 2025).
 
@@ -88,7 +93,7 @@ Recibirás un documento clasificado para el '{{annexType}}'. Tu tarea es extraer
 
 **Contexto del Anexo: Anexo de {{annexType}}**
 
-{{#if (equals annexType "Ventas")}}
+{{#if isVentas}}
 **Reglas para Anexo de Ventas a Contribuyentes (Anexo 1):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 10 (Tiquete), 01 (FCF).
 - **tipo_venta**: 1 (Exenta), 2 (Gravada), 3 (Mixta).
@@ -97,7 +102,7 @@ Recibirás un documento clasificado para el '{{annexType}}'. Tu tarea es extraer
 - Clasifica el 'documentType' en la salida como "Anexo de Ventas a Contribuyentes".
 {{/if}}
 
-{{#if (equals annexType "Compras")}}
+{{#if isCompras}}
 **Reglas para Anexo de Compras (Anexo 3):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 01 (Factura), 07 (Fact. Exportación), 09 (Fact. Especial).
 - **tipo_documento_tributario**: 1 (Físico), 2 (Electrónico/DTE).
@@ -123,7 +128,11 @@ const extractAndNormalizeDataFlow = ai.defineFlow(
     outputSchema: ExtractAndNormalizeDataOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await prompt({
+      ...input,
+      isVentas: input.annexType === 'Ventas',
+      isCompras: input.annexType === 'Compras',
+    });
     return output!;
   }
 );
