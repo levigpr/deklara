@@ -55,20 +55,19 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
   const handleInputChange = (rowIndex: number, key: string, value: string) => {
     const updatedData = [...dataToDisplay]
     updatedData[rowIndex] = { ...updatedData[rowIndex], [key]: value }
-
+    
+    let newData
     if(Array.isArray(internalData)){
-        setInternalData(updatedData)
+        newData = updatedData
     } else {
         const arrayKey = Object.keys(internalData).find(key => Array.isArray(internalData[key]))
         if(arrayKey){
-            setInternalData({ ...internalData, [arrayKey]: updatedData })
+            newData = { ...internalData, [arrayKey]: updatedData }
         }
     }
+    setInternalData(newData)
+    onUpdateData(newData)
   }
-  
-  useEffect(() => {
-    onUpdateData(internalData)
-  }, [internalData, onUpdateData])
 
   const handleAskAssistant = async () => {
     if (!userQuestion.trim()) return
