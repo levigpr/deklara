@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { MainLayout } from '@/components/main-layout';
 
 export const metadata: Metadata = {
-  title: 'Asistente F07',
+  title: 'Deklara',
   description: 'Automatiza tus declaraciones de impuestos con IA.',
 };
 
