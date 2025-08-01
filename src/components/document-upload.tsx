@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { UploadCloud, Trash2, File as FileIconLucide } from 'lucide-react'
@@ -54,7 +53,7 @@ function FileUploadArea({ title, files, setFiles }: { title: string, files: File
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-medium">{title}</h3>
+      <h3 className="text-lg font-medium text-center">{title}</h3>
       <div
         onClick={() => inputRef.current?.click()}
         onDragEnter={handleDrag}
@@ -62,7 +61,7 @@ function FileUploadArea({ title, files, setFiles }: { title: string, files: File
         onDragOver={handleDrag}
         onDrop={handleDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed p-8 transition-colors",
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center transition-colors",
           isDragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
         )}
       >
@@ -111,30 +110,26 @@ export default function DocumentUpload({ onProcessFiles }: DocumentUploadProps) 
   const hasFiles = ventasFiles.length > 0 || comprasFiles.length > 0
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Cargue sus Documentos</CardTitle>
-          <CardDescription>Cargue archivos para Ventas y Compras. Puede cargar múltiples archivos en cada categoría.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <FileUploadArea title="Anexo de Ventas" files={ventasFiles} setFiles={setVentasFiles} />
-            <FileUploadArea title="Anexo de Compras" files={comprasFiles} setFiles={setComprasFiles} />
-          </div>
-          {hasFiles && (
-            <div className="flex flex-col items-center gap-4 pt-4 border-t">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <FileIconLucide className="h-5 w-5" />
-                <span>Total: {ventasFiles.length} de ventas, {comprasFiles.length} de compras.</span>
-              </div>
-              <Button onClick={handleProcessClick} size="lg">
-                Procesar {ventasFiles.length + comprasFiles.length} Documento(s)
-              </Button>
+    <div className="mx-auto max-w-5xl space-y-6">
+        <div className="text-center">
+            <h2 className="text-2xl font-bold tracking-tight">Cargue sus Documentos</h2>
+            <p className="text-muted-foreground">Cargue archivos para Ventas y Compras. Puede cargar múltiples archivos en cada categoría.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <FileUploadArea title="Anexo de Ventas" files={ventasFiles} setFiles={setVentasFiles} />
+        <FileUploadArea title="Anexo de Compras" files={comprasFiles} setFiles={setComprasFiles} />
+        </div>
+        {hasFiles && (
+        <div className="flex flex-col items-center gap-4 pt-4 border-t">
+            <div className="flex items-center gap-2 text-muted-foreground">
+            <FileIconLucide className="h-5 w-5" />
+            <span>Total: {ventasFiles.length} de ventas, {comprasFiles.length} de compras.</span>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <Button onClick={handleProcessClick} size="lg">
+            Procesar {ventasFiles.length + comprasFiles.length} Documento(s)
+            </Button>
+        </div>
+        )}
     </div>
   )
 }

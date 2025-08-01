@@ -5,15 +5,15 @@ import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 
 export default function HistorialPage() {
   return (
-    <SidebarInset className="flex flex-col md:rounded-2xl">
-      <header className="flex h-16 items-center justify-between border-b bg-card px-6 shrink-0 md:rounded-t-2xl">
+    <SidebarInset>
+      <header className="flex h-16 items-center border-b bg-background px-6 shrink-0">
         <div className="flex items-center gap-4">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold">Historial</h1>
         </div>
       </header>
-      <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20">
-        <Card>
+      <main className="flex-1 overflow-auto p-6">
+        <Card className="border-none shadow-none">
             <CardHeader>
                 <CardTitle>Historial de Declaraciones</CardTitle>
                 <CardDescription>Aquí podrás ver todas tus declaraciones procesadas anteriormente.</CardDescription>
