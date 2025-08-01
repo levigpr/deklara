@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { BookMarked, History, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -17,24 +18,22 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen bg-muted/30">
-        <Sidebar variant="sidebar" collapsible="none" className='shrink-0'>
+        <Sidebar variant="sidebar" collapsible="none" className='shrink-0 w-64 bg-background border-r'>
           <SidebarHeader className='h-16 border-b px-6'>
             <Logo />
           </SidebarHeader>
-          <SidebarContent className='p-6'>
+          <SidebarContent className='p-4'>
             <SidebarMenu>
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                   <Link href={item.href} passHref legacyBehavior>
-                    <SidebarMenuButton
-                      variant={pathname.startsWith(item.href) ? "default" : "ghost"}
-                      isActive={pathname.startsWith(item.href)}
-                      size="lg"
-                      className="justify-start group-data-[state=collapsed]:justify-center"
-                    >
+                   <Link href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+                      pathname.startsWith(item.href) && "bg-muted text-primary"
+                    )}
+                  >
                       <item.icon className='h-5 w-5' />
                       <span>{item.label}</span>
-                    </SidebarMenuButton>
                   </Link>
                 </SidebarMenuItem>
               ))}
