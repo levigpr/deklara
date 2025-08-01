@@ -129,36 +129,36 @@ const extractAndNormalizeDataFlow = ai.defineFlow(
   },
   async (input) => {
     if (input.documentType === 'json') {
+      let jsonData;
       try {
         const data = Buffer.from(input.documentDataUri.split(',')[1], 'base64').toString('utf-8');
-        const jsonData = JSON.parse(data);
+        jsonData = JSON.parse(data);
+      } catch (error: any) {
+        throw new Error(`Error al analizar el archivo JSON: ${error.message}`);
+      }
 
-        const documentType = input.annexType === 'Ventas' 
-            ? 'Anexo de Ventas a Contribuyentes' 
-            : 'Anexo de Compras';
+      const documentType = input.annexType === 'Ventas'
+        ? 'Anexo de Ventas a Contribuyentes'
+        : 'Anexo de Compras';
 
-        const extractedData = Array.isArray(jsonData) 
-            ? jsonData 
-            : jsonData.extractedData || [jsonData]; 
+      const extractedData = Array.isArray(jsonData)
+        ? jsonData
+        : jsonData.extractedData || [jsonData];
 
-        const schema = input.annexType === 'Ventas' ? VentaSchema : CompraSchema;
-        const validationResult = z.array(schema).safeParse(extractedData);
-        
-        if (validationResult.success) {
-            return {
-                extractedData: validationResult.data,
-                documentType,
-            };
-        } else {
-             console.log("JSON did not match schema, falling back to AI prompt.", validationResult.error.issues);
-        }
+      const schema = input.annexType === 'Ventas' ? VentaSchema : CompraSchema;
+      const validationResult = z.array(schema).safeParse(extractedData);
 
-      } catch (error) {
-        console.error("Error parsing JSON, falling back to AI prompt:", error);
+      if (validationResult.success) {
+        return {
+          extractedData: validationResult.data,
+          documentType,
+        };
+      } else {
+        throw new Error(`El archivo JSON no coincide con el esquema esperado. Errores: ${validationResult.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
       }
     }
-    
-    // For non-JSON files or JSON processing fallback
+
+    // For non-JSON files, use the AI prompt
     const { output } = await prompt({
       ...input,
       isVentas: input.annexType === 'Ventas',
