@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Bot, User, Download, Send, Loader2, Info } from 'lucide-react'
-import { getReviewAssistantResponseAction } from '@/lib/actions'
+import { Bot, User, Download, Send, Loader2, Info, Save } from 'lucide-react'
+import { getReviewAssistantResponseAction, saveDeclaracionAction } from '@/lib/actions'
 import { generateAndDownloadCsv, generateExplanationFile } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,6 +18,7 @@ import { ProcessedData } from '@/app/declaraciones/page'
 interface DataReviewProps {
   data: ProcessedData
   onUpdateData: (newData: ProcessedData) => void
+  onSave: () => void;
 }
 
 type Message = {
@@ -88,11 +89,12 @@ const DataTable = ({ data, headers, onUpdate }: { data: any[], headers: string[]
   )
 }
 
-export default function DataReview({ data, onUpdateData }: DataReviewProps) {
+export default function DataReview({ data, onUpdateData, onSave }: DataReviewProps) {
   const [internalData, setInternalData] = useState<ProcessedData>(data)
   const [messages, setMessages] = useState<Message[]>([])
   const [userQuestion, setUserQuestion] = useState('')
   const [isAssistantLoading, setIsAssistantLoading] = useState(false)
+  const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'ventas' | 'compras'>(data.ventas.length > 0 ? 'ventas' : 'compras')
   const { toast } = useToast()
   const chatScrollAreaRef = useRef<HTMLDivElement>(null)
@@ -155,6 +157,26 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
     generateExplanationFile(type);
   }
 
+  const handleSave = async () => {
+    setIsSaving(true);
+    const result = await saveDeclaracionAction(internalData);
+    setIsSaving(false);
+
+    if (result.error) {
+      toast({
+        variant: "destructive",
+        title: "Error al Guardar",
+        description: result.error,
+      });
+    } else {
+      toast({
+        title: "¡Declaración Guardada!",
+        description: `Su declaración ha sido guardada con el ID: ${result.id}`,
+      });
+      onSave();
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-10rem)]">
       <Card className="lg:col-span-2 flex flex-col">
@@ -162,8 +184,12 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <CardTitle>Revisar Datos Extraídos</CardTitle>
-              <CardDescription>Verifique y edite los datos antes de generar los archivos CSV.</CardDescription>
+              <CardDescription>Verifique, edite y guarde los datos antes de generar los archivos CSV.</CardDescription>
             </div>
+             <Button onClick={handleSave} disabled={isSaving}>
+                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Guardar Declaración
+            </Button>
           </div>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden flex flex-col">

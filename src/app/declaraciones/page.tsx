@@ -103,6 +103,11 @@ export default function DeclaracionesPage() {
   const handleDataUpdate = (newData: ProcessedData) => {
     setProcessedData(newData);
   };
+
+  const handleSaveAndReset = () => {
+    // This function will be called after a successful save.
+    handleReset();
+  }
   
   const getReviewTitle = () => {
     const { ventas, compras } = processedData;
@@ -141,7 +146,8 @@ export default function DeclaracionesPage() {
         ) : (processedData.ventas.length > 0 || processedData.compras.length > 0) ? (
             <DataReview 
             data={processedData} 
-            onUpdateData={handleDataUpdate} 
+            onUpdateData={handleDataUpdate}
+            onSave={handleSaveAndReset}
             />
         ) : null}
       </main>
