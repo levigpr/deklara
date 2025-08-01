@@ -4,7 +4,6 @@ import { useState } from 'react'
 import type { Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
 import {
   SidebarInset,
-  SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import DocumentUpload from '@/components/document-upload'
@@ -121,7 +120,6 @@ export default function DeclaracionesPage() {
     <SidebarInset>
       <header className="flex h-16 items-center border-b bg-background px-6 shrink-0">
         <div className="flex items-center gap-4">
-            <SidebarTrigger className="md:hidden" />
             <h1 className="text-xl font-semibold">
             {step === 'upload' ? 'Nueva Declaración' : getReviewTitle()}
             </h1>
