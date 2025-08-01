@@ -6,15 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Bot, User, Download, Send, Loader2, FileText, Info } from 'lucide-react'
+import { Bot, User, Download, Send, Loader2, Info } from 'lucide-react'
 import { getReviewAssistantResponseAction } from '@/lib/actions'
 import { generateAndDownloadCsv, generateExplanationFile } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProcessedData } from '@/app/declaraciones/page'
-import type { Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
 
 interface DataReviewProps {
   data: ProcessedData
@@ -26,6 +25,21 @@ type Message = {
   text: string
 }
 
+const toColumnName = (num: number) => {
+  let str = '';
+  while (num > 0) {
+    let remainder = num % 26;
+    if (remainder === 0) {
+      remainder = 26;
+      num = Math.floor(num / 26) - 1;
+    } else {
+      num = Math.floor(num / 26);
+    }
+    str = String.fromCharCode(64 + remainder) + str;
+  }
+  return str;
+};
+
 const DataTable = ({ data, headers, onUpdate }: { data: any[], headers: string[], onUpdate: (rowIndex: number, key: string, value: string) => void }) => {
   if (data.length === 0) {
     return (
@@ -35,33 +49,42 @@ const DataTable = ({ data, headers, onUpdate }: { data: any[], headers: string[]
       </div>
     )
   }
+
   return (
-     <ScrollArea className="h-full">
-        <Table>
-          <TableHeader className="sticky top-0 bg-card z-10">
+    <ScrollArea className="w-full whitespace-nowrap rounded-md border">
+      <Table>
+        <TableHeader className="sticky top-0 bg-card z-10">
+            <TableRow>
+              {headers.map((_, index) => (
+                <TableHead key={`col-${index}`} className="text-center font-semibold text-muted-foreground">
+                  {toColumnName(index + 1)}
+                </TableHead>
+              ))}
+            </TableRow>
             <TableRow>
               {headers.map(header => (
                 <TableHead key={header} className="whitespace-nowrap capitalize">{header.replace(/_/g, ' ')}</TableHead>
               ))}
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.map((row, rowIndex) => (
-              <TableRow key={rowIndex}>
-                {headers.map(key => (
-                  <TableCell key={key}>
-                    <Input
-                      value={row[key] ?? ''}
-                      onChange={(e) => onUpdate(rowIndex, key, e.target.value)}
-                      className="min-w-[150px]"
-                    />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </ScrollArea>
+        </TableHeader>
+        <TableBody>
+          {data.map((row, rowIndex) => (
+            <TableRow key={rowIndex}>
+              {headers.map(key => (
+                <TableCell key={key}>
+                  <Input
+                    value={row[key] ?? ''}
+                    onChange={(e) => onUpdate(rowIndex, key, e.target.value)}
+                    className="min-w-[200px]"
+                  />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }
 
@@ -133,7 +156,7 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-10rem)]">
       <Card className="lg:col-span-2 flex flex-col">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -141,25 +164,25 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
               <CardTitle>Revisar Datos Extraídos</CardTitle>
               <CardDescription>Verifique y edite los datos antes de generar los archivos CSV.</CardDescription>
             </div>
-             <div className="flex items-center gap-2">
-                <Button onClick={() => handleDownload('ventas')} disabled={internalData.ventas.length === 0}>
-                    <Download className="mr-2 h-4 w-4" />
-                    CSV Ventas
-                </Button>
-                <Button onClick={() => handleDownload('compras')} disabled={internalData.compras.length === 0}>
-                    <Download className="mr-2 h-4 w-4" />
-                    CSV Compras
-                </Button>
-            </div>
           </div>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden flex flex-col">
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'ventas' | 'compras')} className="flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between gap-4 px-1 pb-4">
+              <div className="flex items-center justify-between gap-4 pb-4">
                   <TabsList>
                       <TabsTrigger value="ventas" disabled={internalData.ventas.length === 0}>Ventas ({internalData.ventas.length})</TabsTrigger>
                       <TabsTrigger value="compras" disabled={internalData.compras.length === 0}>Compras ({internalData.compras.length})</TabsTrigger>
                   </TabsList>
+                   <div className="flex items-center gap-2">
+                      <Button onClick={() => handleDownload('ventas')} disabled={internalData.ventas.length === 0} variant="outline">
+                          <Download className="mr-2 h-4 w-4" />
+                          CSV Ventas
+                      </Button>
+                      <Button onClick={() => handleDownload('compras')} disabled={internalData.compras.length === 0} variant="outline">
+                          <Download className="mr-2 h-4 w-4" />
+                          CSV Compras
+                      </Button>
+                  </div>
               </div>
               <TabsContent value="ventas" className="flex-1 overflow-hidden mt-0">
                   <DataTable data={internalData.ventas} headers={headers.ventas} onUpdate={(rowIndex, key, value) => handleInputChange('ventas', rowIndex, key, value)} />
