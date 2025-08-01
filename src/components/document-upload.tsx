@@ -63,7 +63,7 @@ function FileUploadArea({ title, files, setFiles }: { title: string, files: File
         onDrop={handleDrop}
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed p-8 transition-colors",
-          isDragActive ? 'border-primary bg-accent/50' : 'border-border hover:border-primary/50'
+          isDragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
         )}
       >
         <Input
@@ -112,7 +112,7 @@ export default function DocumentUpload({ onProcessFiles }: DocumentUploadProps) 
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Card className="shadow-lg">
+      <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Cargue sus Documentos</CardTitle>
           <CardDescription>Cargue archivos para Ventas y Compras. Puede cargar múltiples archivos en cada categoría.</CardDescription>

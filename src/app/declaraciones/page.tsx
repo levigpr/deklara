@@ -118,8 +118,8 @@ export default function DeclaracionesPage() {
 
 
   return (
-    <SidebarInset className="flex flex-col md:rounded-2xl">
-      <header className="flex h-16 items-center justify-between border-b bg-card px-6 shrink-0 md:rounded-t-2xl">
+    <SidebarInset className="flex flex-col">
+      <header className="flex h-16 items-center justify-between border-b bg-card px-6 shrink-0">
         <div className="flex items-center gap-4">
             <SidebarTrigger className="md:hidden" />
             <h1 className="text-xl font-semibold">
@@ -130,7 +130,7 @@ export default function DeclaracionesPage() {
             <Button variant="outline" onClick={handleReset}>Iniciar Nueva Declaración</Button>
         )}
       </header>
-      <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20">
+      <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/40">
         {isLoading ? (
             <div className="flex h-full items-center justify-center">
             <div className="flex flex-col items-center gap-4">

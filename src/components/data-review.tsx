@@ -13,7 +13,7 @@ import { getReviewAssistantResponseAction } from '@/lib/actions'
 import { generateAndDownloadCsv, generateExplanationFile } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ProcessedData } from '@/app/page'
+import { ProcessedData } from '@/app/declaraciones/page'
 import type { Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
 
 interface DataReviewProps {
@@ -134,22 +134,22 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
-      <Card className="lg:col-span-2 shadow-lg flex flex-col">
+      <Card className="lg:col-span-2 flex flex-col">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <CardTitle>Revisar Datos Extraídos</CardTitle>
               <CardDescription>Verifique y edite los datos antes de generar los archivos CSV.</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
-              <Button onClick={() => handleDownload('ventas')} disabled={internalData.ventas.length === 0}>
-                  <Download className="mr-2 h-4 w-4" />
-                  CSV Ventas
-              </Button>
-              <Button onClick={() => handleDownload('compras')} disabled={internalData.compras.length === 0}>
-                  <Download className="mr-2 h-4 w-4" />
-                  CSV Compras
-              </Button>
+             <div className="flex items-center gap-2">
+                <Button onClick={() => handleDownload('ventas')} disabled={internalData.ventas.length === 0}>
+                    <Download className="mr-2 h-4 w-4" />
+                    CSV Ventas
+                </Button>
+                <Button onClick={() => handleDownload('compras')} disabled={internalData.compras.length === 0}>
+                    <Download className="mr-2 h-4 w-4" />
+                    CSV Compras
+                </Button>
             </div>
           </div>
         </CardHeader>
@@ -171,7 +171,7 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
         </CardContent>
       </Card>
       
-      <Card className="flex flex-col shadow-lg">
+      <Card className="flex flex-col">
         <CardHeader>
           <CardTitle>Asistente de Revisión IA</CardTitle>
           <CardDescription>Haga preguntas sobre el documento o las regulaciones.</CardDescription>

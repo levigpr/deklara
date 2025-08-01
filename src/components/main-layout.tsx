@@ -16,8 +16,8 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-background">
-        <Sidebar variant="floating" collapsible="icon">
+      <div className="flex min-h-screen bg-muted/40">
+        <Sidebar variant="sidebar" collapsible="icon">
           <SidebarHeader>
             <Logo />
           </SidebarHeader>
@@ -27,9 +27,10 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenuItem key={item.href}>
                    <Link href={item.href} passHref>
                     <SidebarMenuButton
-                      variant={pathname.startsWith(item.href) ? "default" : "outline"}
+                      variant={pathname.startsWith(item.href) ? "default" : "ghost"}
+                      isActive={pathname.startsWith(item.href)}
                       size="lg"
-                      className="justify-center [&>svg]:size-6"
+                      className="justify-start group-data-[state=collapsed]:justify-center"
                       tooltip={{
                         children: item.label,
                         className: "bg-primary text-primary-foreground",
@@ -47,9 +48,9 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  variant="outline"
+                  variant="ghost"
                   size="lg"
-                  className="justify-center [&>svg]:size-6"
+                  className="justify-start group-data-[state=collapsed]:justify-center"
                   tooltip={{
                     children: "Cerrar Sesión",
                     className: "bg-primary text-primary-foreground",
