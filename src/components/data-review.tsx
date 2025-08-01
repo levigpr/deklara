@@ -136,32 +136,30 @@ export default function DataReview({ data, onUpdateData }: DataReviewProps) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
       <Card className="lg:col-span-2 shadow-lg flex flex-col">
         <CardHeader>
-          <CardTitle>Revisar Datos Extraídos</CardTitle>
-          <CardDescription>Verifique y edite los datos extraídos antes de generar los archivos CSV.</CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <CardTitle>Revisar Datos Extraídos</CardTitle>
+              <CardDescription>Verifique y edite los datos antes de generar los archivos CSV.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button onClick={() => handleDownload('ventas')} disabled={internalData.ventas.length === 0}>
+                  <Download className="mr-2 h-4 w-4" />
+                  CSV Ventas
+              </Button>
+              <Button onClick={() => handleDownload('compras')} disabled={internalData.compras.length === 0}>
+                  <Download className="mr-2 h-4 w-4" />
+                  CSV Compras
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden flex flex-col">
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'ventas' | 'compras')} className="flex flex-col flex-1 min-h-0">
-              <div className="flex items-center justify-between gap-4 px-2 pb-4">
+              <div className="flex items-center justify-between gap-4 px-1 pb-4">
                   <TabsList>
                       <TabsTrigger value="ventas" disabled={internalData.ventas.length === 0}>Ventas ({internalData.ventas.length})</TabsTrigger>
                       <TabsTrigger value="compras" disabled={internalData.compras.length === 0}>Compras ({internalData.compras.length})</TabsTrigger>
                   </TabsList>
-                  {activeTab === 'ventas' && internalData.ventas.length > 0 && (
-                      <div className="flex items-center gap-2">
-                          <Button onClick={() => handleDownload('ventas')}>
-                              <Download className="mr-2 h-4 w-4" />
-                              Descargar CSV de Ventas
-                          </Button>
-                      </div>
-                  )}
-                  {activeTab === 'compras' && internalData.compras.length > 0 && (
-                      <div className="flex items-center gap-2">
-                          <Button onClick={() => handleDownload('compras')}>
-                              <Download className="mr-2 h-4 w-4" />
-                              Descargar CSV de Compras
-                          </Button>
-                      </div>
-                  )}
               </div>
               <TabsContent value="ventas" className="flex-1 overflow-hidden mt-0">
                   <DataTable data={internalData.ventas} headers={headers.ventas} onUpdate={(rowIndex, key, value) => handleInputChange('ventas', rowIndex, key, value)} />
