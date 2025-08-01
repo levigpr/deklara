@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import type { ExtractAndNormalizeDataOutput } from '@/ai/flows/extract-and-normalize-data'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -63,6 +63,8 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
         const arrayKey = Object.keys(internalData).find(key => Array.isArray(internalData[key]))
         if(arrayKey){
             newData = { ...internalData, [arrayKey]: updatedData }
+        } else {
+            newData = updatedData;
         }
     }
     setInternalData(newData)
@@ -81,13 +83,13 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
       const result = await getReviewAssistantResponseAction(documentText, question)
       
       if (result.error || !result.answer) {
-        throw new Error(result.error || 'The assistant could not provide an answer.')
+        throw new Error(result.error || 'El asistente no pudo proporcionar una respuesta.')
       }
 
       setMessages(prev => [...prev, { sender: 'bot', text: result.answer }])
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred'
-      setMessages(prev => [...prev, { sender: 'bot', text: `Sorry, I ran into an error: ${errorMessage}` }])
+      const errorMessage = error instanceof Error ? error.message : 'Ocurrió un error desconocido'
+      setMessages(prev => [...prev, { sender: 'bot', text: `Lo siento, ocurrió un error: ${errorMessage}` }])
     } finally {
       setIsAssistantLoading(false)
     }
@@ -97,8 +99,8 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
     if(dataToDisplay.length === 0){
         toast({
             variant: "destructive",
-            title: "No Data",
-            description: "There is no data to export to CSV."
+            title: "Sin Datos",
+            description: "No hay datos para exportar a CSV."
         });
         return;
     }
@@ -110,14 +112,14 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
       <Card className="lg:col-span-2 shadow-lg flex flex-col">
         <CardHeader className="flex flex-row items-center justify-between">
             <div>
-                <CardTitle>Review Extracted Data</CardTitle>
-                <CardDescription>Verify and edit the extracted data before generating the CSV file.</CardDescription>
+                <CardTitle>Revisar Datos Extraídos</CardTitle>
+                <CardDescription>Verifique y edite los datos extraídos antes de generar el archivo CSV.</CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="whitespace-nowrap">Type: {data.documentType}</Badge>
+              <Badge variant="secondary" className="whitespace-nowrap">Tipo: {data.documentType}</Badge>
               <Button onClick={handleDownloadCsv}>
                 <Download className="mr-2 h-4 w-4" />
-                Download CSV
+                Descargar CSV
               </Button>
             </div>
         </CardHeader>
@@ -153,8 +155,8 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
       
       <Card className="flex flex-col shadow-lg">
         <CardHeader>
-          <CardTitle>AI Review Assistant</CardTitle>
-          <CardDescription>Ask questions about the document or regulations.</CardDescription>
+          <CardTitle>Asistente de Revisión IA</CardTitle>
+          <CardDescription>Haga preguntas sobre el documento o las regulaciones.</CardDescription>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col min-h-0">
           <ScrollArea className="flex-1 -mx-6 px-6" ref={chatScrollAreaRef}>
@@ -182,7 +184,7 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
             <Textarea
               value={userQuestion}
               onChange={(e) => setUserQuestion(e.target.value)}
-              placeholder="e.g., Is this purchase deductible?"
+              placeholder="Ej: ¿Es esta compra deducible?"
               className="flex-1 resize-none"
               rows={1}
               onKeyDown={(e) => {
@@ -192,7 +194,7 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
                 }
               }}
             />
-            <Button onClick={handleAskAssistant} disabled={isAssistantLoading || !userQuestion.trim()} size="icon" aria-label="Send message">
+            <Button onClick={handleAskAssistant} disabled={isAssistantLoading || !userQuestion.trim()} size="icon" aria-label="Enviar mensaje">
               <Send className="h-4 w-4" />
             </Button>
           </div>

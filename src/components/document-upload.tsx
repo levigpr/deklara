@@ -68,8 +68,8 @@ export default function DocumentUpload({ onProcessFile }: DocumentUploadProps) {
     <div className="mx-auto max-w-3xl">
       <Card className="text-center shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Upload Your Document</CardTitle>
-          <CardDescription>Upload a PDF, Excel, JSON, or XML file to get started.</CardDescription>
+          <CardTitle className="text-2xl font-bold">Cargue su Documento</CardTitle>
+          <CardDescription>Cargue un archivo PDF, Excel, JSON o XML para comenzar.</CardDescription>
         </CardHeader>
         <CardContent>
           {file ? (
@@ -82,8 +82,8 @@ export default function DocumentUpload({ onProcessFile }: DocumentUploadProps) {
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    <Button onClick={handleProcessClick}>Process Document</Button>
-                    <Button variant="outline" onClick={removeFile}>Choose a different file</Button>
+                    <Button onClick={handleProcessClick}>Procesar Documento</Button>
+                    <Button variant="outline" onClick={removeFile}>Elegir otro archivo</Button>
                 </div>
             </div>
           ) : (
@@ -107,9 +107,9 @@ export default function DocumentUpload({ onProcessFile }: DocumentUploadProps) {
               />
               <UploadCloud className="h-12 w-12 text-muted-foreground" />
               <p className="font-semibold">
-                {isDragActive ? 'Drop the file here' : 'Drag & drop a file here, or click to select'}
+                {isDragActive ? 'Suelte el archivo aquí' : 'Arrastre y suelte un archivo aquí, o haga clic para seleccionar'}
               </p>
-              <p className="text-sm text-muted-foreground">Supported files: PDF, Excel, JSON, XML</p>
+              <p className="text-sm text-muted-foreground">Archivos soportados: PDF, Excel, JSON, XML</p>
             </div>
           )}
         </CardContent>
