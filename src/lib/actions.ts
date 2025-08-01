@@ -2,14 +2,15 @@
 
 import { extractAndNormalizeData } from '@/ai/flows/extract-and-normalize-data'
 import { reviewAssistant } from '@/ai/flows/review-assistant'
-import type { ExtractAndNormalizeDataOutput } from '@/ai/flows/extract-and-normalize-data'
+import type { ExtractAndNormalizeDataInput, ExtractAndNormalizeDataOutput } from '@/ai/flows/extract-and-normalize-data'
 
 export async function processDocumentAction(
   documentDataUri: string,
-  documentType: 'pdf' | 'excel' | 'json' | 'xml'
+  documentType: ExtractAndNormalizeDataInput['documentType'],
+  annexType: ExtractAndNormalizeDataInput['annexType']
 ): Promise<{ data: ExtractAndNormalizeDataOutput | null; error: string | null }> {
   try {
-    const result = await extractAndNormalizeData({ documentDataUri, documentType })
+    const result = await extractAndNormalizeData({ documentDataUri, documentType, annexType })
     return { data: result, error: null }
   } catch (error) {
     console.error(error)

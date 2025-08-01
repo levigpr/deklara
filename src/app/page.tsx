@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { ExtractAndNormalizeDataOutput } from '@/ai/flows/extract-and-normalize-data'
+import type { ExtractAndNormalizeDataOutput, Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
 import {
   SidebarProvider,
   Sidebar,
@@ -24,40 +24,54 @@ import { processDocumentAction } from '@/lib/actions'
 import { fileToDataUrl } from '@/lib/utils'
 
 type Step = 'upload' | 'review'
+export type ProcessedData = {
+  ventas: Venta[],
+  compras: Compra[]
+}
 
 export default function Home() {
   const [step, setStep] = useState<Step>('upload')
   const [isLoading, setIsLoading] = useState(false)
-  const [processedData, setProcessedData] = useState<ExtractAndNormalizeDataOutput | null>(null)
-  const [currentFile, setCurrentFile] = useState<File | null>(null)
+  const [processedData, setProcessedData] = useState<ProcessedData>({ ventas: [], compras: [] })
+  const [fileCount, setFileCount] = useState(0)
   const { toast } = useToast()
 
-  const handleFileProcess = async (file: File) => {
+  const handleFileProcess = async (ventasFiles: File[], comprasFiles: File[]) => {
     setIsLoading(true)
-    setCurrentFile(file)
+    setFileCount(ventasFiles.length + comprasFiles.length);
+    const allFiles = [...ventasFiles, ...comprasFiles]
+
     try {
-      const dataUrl = await fileToDataUrl(file)
-      const fileType = file.name.split('.').pop()?.toLowerCase()
-      
-      let docType: 'pdf' | 'excel' | 'json' | 'xml'
-      if (fileType === 'pdf') docType = 'pdf'
-      else if (['xls', 'xlsx'].includes(fileType || '')) docType = 'excel'
-      else if (fileType === 'json') docType = 'json'
-      else if (fileType === 'xml') docType = 'xml'
-      else throw new Error('Tipo de archivo no soportado')
-      
-      const result = await processDocumentAction(dataUrl, docType)
-      
-      if (result.error || !result.data) {
-        throw new Error(result.error || 'Error al procesar el documento.')
+      const resultsVentas: Venta[] = []
+      const resultsCompras: Compra[] = []
+
+      for (const file of ventasFiles) {
+        const dataUrl = await fileToDataUrl(file)
+        const fileType = file.name.split('.').pop()?.toLowerCase() as 'pdf' | 'excel' | 'json' | 'xml';
+        const result = await processDocumentAction(dataUrl, fileType, 'Ventas')
+        if (result.error || !result.data) {
+          throw new Error(`Error en ${file.name}: ${result.error}` || 'Error al procesar el documento de venta.')
+        }
+        resultsVentas.push(...(result.data.extractedData as Venta[]))
       }
 
-      setProcessedData(result.data)
+      for (const file of comprasFiles) {
+        const dataUrl = await fileToDataUrl(file)
+        const fileType = file.name.split('.').pop()?.toLowerCase() as 'pdf' | 'excel' | 'json' | 'xml';
+        const result = await processDocumentAction(dataUrl, fileType, 'Compras')
+        if (result.error || !result.data) {
+          throw new Error(`Error en ${file.name}: ${result.error}` || 'Error al procesar el documento de compra.')
+        }
+        resultsCompras.push(...(result.data.extractedData as Compra[]))
+      }
+
+      setProcessedData({ ventas: resultsVentas, compras: resultsCompras });
       setStep('review')
       toast({
         title: '¡Éxito!',
-        description: 'Documento procesado y datos extraídos.',
+        description: `Se procesaron ${allFiles.length} documentos.`,
       })
+
     } catch (error) {
       console.error(error)
       const errorMessage = error instanceof Error ? error.message : 'Ocurrió un error desconocido'
@@ -67,27 +81,34 @@ export default function Home() {
         description: errorMessage,
       })
       setStep('upload');
-      setProcessedData(null);
-      setCurrentFile(null);
+      setProcessedData({ ventas: [], compras: [] });
     } finally {
       setIsLoading(false)
+      setFileCount(0)
     }
   }
 
   const handleReset = () => {
     setStep('upload')
-    setProcessedData(null)
-    setCurrentFile(null)
+    setProcessedData({ ventas: [], compras: [] })
+    setFileCount(0)
   }
 
-  const handleDataUpdate = (newData: any) => {
-    if (processedData) {
-      setProcessedData({
-        ...processedData,
-        extractedData: newData,
-      });
-    }
+  const handleDataUpdate = (newData: ProcessedData) => {
+    setProcessedData(newData);
   };
+  
+  const getReviewTitle = () => {
+    const { ventas, compras } = processedData;
+    const totalFiles = (ventas.length > 0 ? 1 : 0) + (compras.length > 0 ? 1 : 0)
+    if(totalFiles === 0 && fileCount > 0) return `Revisando: ${fileCount} Documento(s)`
+    
+    let parts = []
+    if (ventas.length > 0) parts.push(`${ventas.length} de Ventas`)
+    if (compras.length > 0) parts.push(`${compras.length} de Compras`)
+    return `Revisando: ${parts.join(' y ')}`
+  }
+
 
   return (
     <SidebarProvider>
@@ -134,7 +155,7 @@ export default function Home() {
             <div className="flex items-center gap-4">
                <SidebarTrigger className="md:hidden" />
                <h1 className="text-xl font-semibold">
-                {step === 'upload' ? 'Nueva Declaración' : `Revisando: ${currentFile?.name || 'Documento'}`}
+                {step === 'upload' ? 'Nueva Declaración' : getReviewTitle()}
                </h1>
             </div>
             {step === 'review' && (
@@ -146,17 +167,15 @@ export default function Home() {
               <div className="flex h-full items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                  <p className="text-muted-foreground">Procesando su documento con IA...</p>
-                  <p className="font-medium">{currentFile?.name}</p>
+                  <p className="text-muted-foreground">Procesando {fileCount} documento(s) con IA...</p>
                 </div>
               </div>
             ) : step === 'upload' ? (
-              <DocumentUpload onProcessFile={handleFileProcess} />
-            ) : processedData ? (
+              <DocumentUpload onProcessFiles={handleFileProcess} />
+            ) : (processedData.ventas.length > 0 || processedData.compras.length > 0) ? (
               <DataReview 
                 data={processedData} 
                 onUpdateData={handleDataUpdate} 
-                fileName={currentFile?.name || 'document'} 
               />
             ) : null}
           </main>

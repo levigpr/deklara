@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useMemo, useRef, useEffect } from 'react'
-import type { ExtractAndNormalizeDataOutput } from '@/ai/flows/extract-and-normalize-data'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -9,16 +8,17 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Bot, User, Download, Send, Loader2 } from 'lucide-react'
+import { Bot, User, Download, Send, Loader2, FileText, Info } from 'lucide-react'
 import { getReviewAssistantResponseAction } from '@/lib/actions'
-import { generateAndDownloadCsv } from '@/lib/utils'
+import { generateAndDownloadCsv, generateExplanationFile } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
-import { Badge } from './ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ProcessedData } from '@/app/page'
+import type { Venta, Compra } from '@/ai/flows/extract-and-normalize-data'
 
 interface DataReviewProps {
-  data: ExtractAndNormalizeDataOutput
-  onUpdateData: (newData: any) => void
-  fileName: string
+  data: ProcessedData
+  onUpdateData: (newData: ProcessedData) => void
 }
 
 type Message = {
@@ -26,25 +26,58 @@ type Message = {
   text: string
 }
 
-export default function DataReview({ data, onUpdateData, fileName }: DataReviewProps) {
-  const [internalData, setInternalData] = useState<any>(data.extractedData)
+const DataTable = ({ data, headers, onUpdate }: { data: any[], headers: string[], onUpdate: (rowIndex: number, key: string, value: string) => void }) => {
+  if (data.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-8">
+        <Info className="h-8 w-8 mb-2" />
+        <p>No hay datos para esta categoría.</p>
+      </div>
+    )
+  }
+  return (
+     <ScrollArea className="h-full">
+        <Table>
+          <TableHeader className="sticky top-0 bg-card z-10">
+            <TableRow>
+              {headers.map(header => (
+                <TableHead key={header} className="whitespace-nowrap capitalize">{header.replace(/_/g, ' ')}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.map((row, rowIndex) => (
+              <TableRow key={rowIndex}>
+                {headers.map(key => (
+                  <TableCell key={key}>
+                    <Input
+                      value={row[key] ?? ''}
+                      onChange={(e) => onUpdate(rowIndex, key, e.target.value)}
+                      className="min-w-[150px]"
+                    />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </ScrollArea>
+  )
+}
+
+export default function DataReview({ data, onUpdateData }: DataReviewProps) {
+  const [internalData, setInternalData] = useState<ProcessedData>(data)
   const [messages, setMessages] = useState<Message[]>([])
   const [userQuestion, setUserQuestion] = useState('')
   const [isAssistantLoading, setIsAssistantLoading] = useState(false)
+  const [activeTab, setActiveTab] = useState<'ventas' | 'compras'>(data.ventas.length > 0 ? 'ventas' : 'compras')
   const { toast } = useToast()
   const chatScrollAreaRef = useRef<HTMLDivElement>(null)
-
-  const dataToDisplay = useMemo(() => {
-    if (Array.isArray(internalData)) {
-      return internalData
-    }
-    const arrayKey = Object.keys(internalData).find(key => Array.isArray(internalData[key]))
-    return arrayKey ? internalData[arrayKey] : []
-  }, [internalData])
-
-  const headers = useMemo(() => {
-    return dataToDisplay.length > 0 ? Object.keys(dataToDisplay[0]) : []
-  }, [dataToDisplay])
+  
+  const headers = useMemo(() => ({
+    ventas: internalData.ventas.length > 0 ? Object.keys(internalData.ventas[0]) : [],
+    compras: internalData.compras.length > 0 ? Object.keys(internalData.compras[0]) : [],
+  }), [internalData])
 
   useEffect(() => {
     if (chatScrollAreaRef.current) {
@@ -52,21 +85,11 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
     }
   }, [messages, isAssistantLoading]);
 
-  const handleInputChange = (rowIndex: number, key: string, value: string) => {
-    const updatedData = [...dataToDisplay]
+  const handleInputChange = (type: 'ventas' | 'compras', rowIndex: number, key: string, value: string) => {
+    const updatedData = [...internalData[type]]
     updatedData[rowIndex] = { ...updatedData[rowIndex], [key]: value }
     
-    let newData
-    if(Array.isArray(internalData)){
-        newData = updatedData
-    } else {
-        const arrayKey = Object.keys(internalData).find(key => Array.isArray(internalData[key]))
-        if(arrayKey){
-            newData = { ...internalData, [arrayKey]: updatedData }
-        } else {
-            newData = updatedData;
-        }
-    }
+    const newData = { ...internalData, [type]: updatedData }
     setInternalData(newData)
     onUpdateData(newData)
   }
@@ -79,7 +102,7 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
     setIsAssistantLoading(true)
 
     try {
-      const documentText = JSON.stringify(data.extractedData, null, 2)
+      const documentText = JSON.stringify(internalData, null, 2)
       const result = await getReviewAssistantResponseAction(documentText, question)
       
       if (result.error || !result.answer) {
@@ -95,61 +118,58 @@ export default function DataReview({ data, onUpdateData, fileName }: DataReviewP
     }
   }
 
-  const handleDownloadCsv = () => {
-    if(dataToDisplay.length === 0){
+  const handleDownload = (type: 'ventas' | 'compras') => {
+    const dataToDownload = internalData[type]
+    if(dataToDownload.length === 0){
         toast({
             variant: "destructive",
             title: "Sin Datos",
-            description: "No hay datos para exportar a CSV."
+            description: `No hay datos de ${type} para exportar.`
         });
         return;
     }
-    generateAndDownloadCsv(dataToDisplay, fileName.replace(/\.[^/.]+$/, ""))
+    generateAndDownloadCsv(dataToDownload, `Anexo_${type}`)
+    generateExplanationFile(type);
   }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
       <Card className="lg:col-span-2 shadow-lg flex flex-col">
-        <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-                <CardTitle>Revisar Datos Extraídos</CardTitle>
-                <CardDescription>Verifique y edite los datos extraídos antes de generar el archivo CSV.</CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="whitespace-nowrap">Tipo: {data.documentType}</Badge>
-              <Button onClick={handleDownloadCsv}>
-                <Download className="mr-2 h-4 w-4" />
-                Descargar CSV
-              </Button>
-            </div>
+        <CardHeader>
+          <CardTitle>Revisar Datos Extraídos</CardTitle>
+          <CardDescription>Verifique y edite los datos extraídos antes de generar los archivos CSV.</CardDescription>
         </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full">
-            <Table>
-              <TableHeader className="sticky top-0 bg-card z-10">
-                <TableRow>
-                  {headers.map(header => (
-                    <TableHead key={header} className="whitespace-nowrap capitalize">{header.replace(/_/g, ' ')}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dataToDisplay.map((row, rowIndex) => (
-                  <TableRow key={rowIndex}>
-                    {headers.map(key => (
-                      <TableCell key={key}>
-                        <Input
-                          value={row[key] ?? ''}
-                          onChange={(e) => handleInputChange(rowIndex, key, e.target.value)}
-                          className="min-w-[150px]"
-                        />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </ScrollArea>
+        <CardContent className="flex-1 overflow-hidden flex flex-col">
+            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'ventas' | 'compras')} className="flex flex-col flex-1 min-h-0">
+              <div className="flex items-center justify-between gap-4 px-2 pb-4">
+                  <TabsList>
+                      <TabsTrigger value="ventas" disabled={internalData.ventas.length === 0}>Ventas ({internalData.ventas.length})</TabsTrigger>
+                      <TabsTrigger value="compras" disabled={internalData.compras.length === 0}>Compras ({internalData.compras.length})</TabsTrigger>
+                  </TabsList>
+                  {activeTab === 'ventas' && internalData.ventas.length > 0 && (
+                      <div className="flex items-center gap-2">
+                          <Button onClick={() => handleDownload('ventas')}>
+                              <Download className="mr-2 h-4 w-4" />
+                              Descargar CSV de Ventas
+                          </Button>
+                      </div>
+                  )}
+                  {activeTab === 'compras' && internalData.compras.length > 0 && (
+                      <div className="flex items-center gap-2">
+                          <Button onClick={() => handleDownload('compras')}>
+                              <Download className="mr-2 h-4 w-4" />
+                              Descargar CSV de Compras
+                          </Button>
+                      </div>
+                  )}
+              </div>
+              <TabsContent value="ventas" className="flex-1 overflow-hidden mt-0">
+                  <DataTable data={internalData.ventas} headers={headers.ventas} onUpdate={(rowIndex, key, value) => handleInputChange('ventas', rowIndex, key, value)} />
+              </TabsContent>
+              <TabsContent value="compras" className="flex-1 overflow-hidden mt-0">
+                  <DataTable data={internalData.compras} headers={headers.compras} onUpdate={(rowIndex, key, value) => handleInputChange('compras', rowIndex, key, value)} />
+              </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
       

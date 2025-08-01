@@ -19,6 +19,7 @@ const ExtractAndNormalizeDataInputSchema = z.object({
       "The document to extract data from, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   documentType: z.enum(['pdf', 'excel', 'json', 'xml']).describe('The type of the document.'),
+  annexType: z.enum(['Ventas', 'Compras']).describe('Specifies if the document belongs to Sales or Purchases annex.'),
 });
 export type ExtractAndNormalizeDataInput = z.infer<typeof ExtractAndNormalizeDataInputSchema>;
 
@@ -38,6 +39,7 @@ const VentaSchema = z.object({
   tipo_operacion_iva: z.string().describe('Código del tipo de operación de IVA.'),
   numero_documento_modificacion: z.string().optional().describe('Número de documento que modifica (para notas de crédito/débito).'),
 });
+export type Venta = z.infer<typeof VentaSchema>;
 
 const CompraSchema = z.object({
     numero_correlativo: z.string().describe('Número correlativo.'),
@@ -57,11 +59,11 @@ const CompraSchema = z.object({
     numero_documento_modificacion: z.string().optional().describe('Número de documento que modifica (para notas de crédito/débito).'),
     credito_fiscal_aplicable: z.enum(['S', 'N']).describe('Indica si el crédito fiscal es aplicable (S o N).'),
 });
-
+export type Compra = z.infer<typeof CompraSchema>;
 
 const ExtractAndNormalizeDataOutputSchema = z.object({
-  extractedData: z.union([z.array(VentaSchema), z.array(CompraSchema)]).describe('Los datos extraídos y normalizados en formato JSON, ya sea como anexo de ventas o de compras.'),
-  documentType: z.enum(['Anexo de Ventas a Contribuyentes', 'Anexo de Compras', 'Otro']).describe('Tipo de anexo: "Anexo de Ventas a Contribuyentes" o "Anexo de Compras".'),
+  extractedData: z.union([z.array(VentaSchema), z.array(CompraSchema)]),
+  documentType: z.enum(['Anexo de Ventas a Contribuyentes', 'Anexo de Compras']),
 });
 export type ExtractAndNormalizeDataOutput = z.infer<typeof ExtractAndNormalizeDataOutputSchema>;
 
@@ -75,27 +77,38 @@ const prompt = ai.definePrompt({
   output: {schema: ExtractAndNormalizeDataOutputSchema},
   prompt: `Eres un experto en extracción y normalización de datos para declaraciones de impuestos en El Salvador, específicamente para el formulario F07v14 (año 2025).
 
-Recibirás un documento y su tipo. Tu tarea es extraer todos los datos relevantes y normalizarlos al formato JSON estandarizado para el Anexo de Ventas a Contribuyentes o el Anexo de Compras, siguiendo las regulaciones de la DGII.
+Recibirás un documento clasificado para el '{{annexType}}'. Tu tarea es extraer todos los datos relevantes y normalizarlos al formato JSON estandarizado para el anexo correspondiente, siguiendo las regulaciones de la DGII.
 
 **Reglas Generales:**
 - **Fecha de Emisión:** Formato dd/mm/aaaa. Debe pertenecer al mes que se declara.
 - **NIT:** 14 dígitos, sin guiones. Dejar vacío si no aplica.
 - **Cálculos:** Total debe ser = Exento + Gravado + IVA. El IVA debe ser el 13% del valor gravado.
-- **Número Correlativo:** Asigna un número secuencial empezando desde 1.
+- **Número Correlativo:** Asigna un número secuencial empezando desde 1 para cada registro dentro del documento.
+- **Detección de Documento Físico/Electrónico (DTE):** En el anexo de compras, determina el 'tipo_documento_tributario'. Un DTE usualmente tiene un número de documento de 17 caracteres.
 
+**Contexto del Anexo: Anexo de {{annexType}}**
+
+{{#if (eq annexType "Ventas")}}
 **Reglas para Anexo de Ventas a Contribuyentes (Anexo 1):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 10 (Tiquete), 01 (FCF).
 - **tipo_venta**: 1 (Exenta), 2 (Gravada), 3 (Mixta).
 - **numero_documento_modificacion**: Obligatorio para notas de crédito/débito.
+- El resultado debe ser un array de objetos que cumpla con el schema 'VentaSchema'.
+- Clasifica el 'documentType' en la salida como "Anexo de Ventas a Contribuyentes".
+{{/if}}
 
+{{#if (eq annexType "Compras")}}
 **Reglas para Anexo de Compras (Anexo 3):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 01 (Factura), 07 (Fact. Exportación), 09 (Fact. Especial).
 - **tipo_documento_tributario**: 1 (Físico), 2 (Electrónico/DTE).
 - **tipo_compra**: 1 (Exenta), 2 (Gravada), 3 (Mixta).
 - **tipo_operacion_iva**: 1 (Interna), 2 (Importación), 3 (Exportación), 4 (Servicios exterior), 5 (Renta no sujeta).
 - **credito_fiscal_aplicable**: 'S' o 'N'. No aplica ('N') para FCF, facturas sin IVA desglosado, o compras no relacionadas al negocio.
+- El resultado debe ser un array de objetos que cumpla con el schema 'CompraSchema'.
+- Clasifica el 'documentType' en la salida como "Anexo de Compras".
+{{/if}}
 
-Primero, clasifica el documento como "Anexo de Ventas a Contribuyentes" o "Anexo de Compras". Luego, extrae los datos y formatea la salida según el esquema Zod correspondiente.
+Extrae los datos y formatea la salida según el esquema Zod correspondiente al anexo. Si el documento contiene múltiples facturas, extrae cada una como un objeto separado en el array.
 
 Documento:
 Tipo de Archivo: {{{documentType}}}
