@@ -1,3 +1,4 @@
+
 // src/ai/flows/extract-and-normalize-data.ts
 'use server';
 
@@ -77,6 +78,7 @@ const prompt = ai.definePrompt({
     schema: ExtractAndNormalizeDataInputSchema.extend({
       isVentas: z.boolean().optional(),
       isCompras: z.boolean().optional(),
+      documentAsText: z.string().optional().describe('Contenido del documento como texto plano (para JSON/XML).'),
     }),
   },
   output: {schema: ExtractAndNormalizeDataOutputSchema},
@@ -117,7 +119,12 @@ Extrae los datos y formatea la salida según el esquema Zod correspondiente al a
 
 Documento:
 Tipo de Archivo: {{{documentType}}}
-Datos del Documento: {{media url=documentDataUri}}
+{{#if documentAsText}}
+Datos del Documento (Texto):
+{{{documentAsText}}}
+{{else}}
+Datos del Documento (Archivo): {{media url=documentDataUri}}
+{{/if}}
 `,
 });
 
@@ -128,42 +135,29 @@ const extractAndNormalizeDataFlow = ai.defineFlow(
     outputSchema: ExtractAndNormalizeDataOutputSchema,
   },
   async (input) => {
-    if (input.documentType === 'json') {
-      let jsonData;
+    let documentAsText: string | undefined = undefined;
+
+    if (input.documentType === 'json' || input.documentType === 'xml') {
       try {
         const data = Buffer.from(input.documentDataUri.split(',')[1], 'base64').toString('utf-8');
-        jsonData = JSON.parse(data);
+        documentAsText = data;
       } catch (error: any) {
-        throw new Error(`Error al analizar el archivo JSON: ${error.message}`);
-      }
-
-      const documentType = input.annexType === 'Ventas'
-        ? 'Anexo de Ventas a Contribuyentes'
-        : 'Anexo de Compras';
-
-      const extractedData = Array.isArray(jsonData)
-        ? jsonData
-        : jsonData.extractedData || [jsonData];
-
-      const schema = input.annexType === 'Ventas' ? VentaSchema : CompraSchema;
-      const validationResult = z.array(schema).safeParse(extractedData);
-
-      if (validationResult.success) {
-        return {
-          extractedData: validationResult.data,
-          documentType,
-        };
-      } else {
-        throw new Error(`El archivo JSON no coincide con el esquema esperado. Errores: ${validationResult.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ')}`);
+        throw new Error(`Error al decodificar el archivo ${input.documentType}: ${error.message}`);
       }
     }
-
-    // For non-JSON files, use the AI prompt
+    
     const { output } = await prompt({
       ...input,
       isVentas: input.annexType === 'Ventas',
       isCompras: input.annexType === 'Compras',
+      documentAsText,
     });
-    return output!;
+
+    if (!output) {
+      throw new Error('La IA no pudo procesar el documento.');
+    }
+    
+    return output;
   }
 );
+
