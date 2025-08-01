@@ -133,20 +133,14 @@ const extractAndNormalizeDataFlow = ai.defineFlow(
         const data = Buffer.from(input.documentDataUri.split(',')[1], 'base64').toString('utf-8');
         const jsonData = JSON.parse(data);
 
-        // Assume the JSON structure directly matches or is very close to the target schema.
-        // This is a simplification. A more robust solution might involve another AI call
-        // to map fields if the source JSON structure is variable.
-        
         const documentType = input.annexType === 'Ventas' 
             ? 'Anexo de Ventas a Contribuyentes' 
             : 'Anexo de Compras';
 
-        // Check if the root is an array or an object with the data
         const extractedData = Array.isArray(jsonData) 
             ? jsonData 
-            : jsonData.extractedData || [jsonData]; // A common pattern could be { "extractedData": [...] }
+            : jsonData.extractedData || [jsonData]; 
 
-        // Basic validation to ensure the data aligns with one of the schemas
         const schema = input.annexType === 'Ventas' ? VentaSchema : CompraSchema;
         const validationResult = z.array(schema).safeParse(extractedData);
         
@@ -156,13 +150,11 @@ const extractAndNormalizeDataFlow = ai.defineFlow(
                 documentType,
             };
         } else {
-             // If validation fails, fall back to the AI prompt for processing
              console.log("JSON did not match schema, falling back to AI prompt.", validationResult.error.issues);
         }
 
       } catch (error) {
         console.error("Error parsing JSON, falling back to AI prompt:", error);
-        // Fallback to the AI prompt if JSON parsing or validation fails
       }
     }
     
