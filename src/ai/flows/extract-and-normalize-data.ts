@@ -88,7 +88,7 @@ Recibirás un documento clasificado para el '{{annexType}}'. Tu tarea es extraer
 
 **Contexto del Anexo: Anexo de {{annexType}}**
 
-{{#if (/(Ventas)/.test(annexType))}}
+{{#if (equals annexType "Ventas")}}
 **Reglas para Anexo de Ventas a Contribuyentes (Anexo 1):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 10 (Tiquete), 01 (FCF).
 - **tipo_venta**: 1 (Exenta), 2 (Gravada), 3 (Mixta).
@@ -97,7 +97,7 @@ Recibirás un documento clasificado para el '{{annexType}}'. Tu tarea es extraer
 - Clasifica el 'documentType' en la salida como "Anexo de Ventas a Contribuyentes".
 {{/if}}
 
-{{#if (/(Compras)/.test(annexType))}}
+{{#if (equals annexType "Compras")}}
 **Reglas para Anexo de Compras (Anexo 3):**
 - **tipo_documento**: 03 (CCF), 05 (NC), 06 (ND), 01 (Factura), 07 (Fact. Exportación), 09 (Fact. Especial).
 - **tipo_documento_tributario**: 1 (Físico), 2 (Electrónico/DTE).
