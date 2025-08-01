@@ -130,7 +130,7 @@ export default function DeclaracionesPage() {
             <Button variant="outline" onClick={handleReset}>Iniciar Nueva Declaración</Button>
         )}
       </header>
-      <main className="flex-1 overflow-auto p-4 md:p-6">
+      <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20">
         {isLoading ? (
             <div className="flex h-full items-center justify-center">
             <div className="flex flex-col items-center gap-4">

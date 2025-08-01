@@ -29,14 +29,14 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                     <SidebarMenuButton
                       variant={pathname.startsWith(item.href) ? "default" : "outline"}
                       size="lg"
-                      className="[&>svg]:size-5"
+                      className="justify-center [&>svg]:size-6"
                       tooltip={{
                         children: item.label,
                         className: "bg-primary text-primary-foreground",
                       }}
                     >
                       <item.icon />
-                      <span>{item.label}</span>
+                      <span className="group-data-[state=expanded]:inline-flex group-data-[state=collapsed]:hidden">{item.label}</span>
                     </SidebarMenuButton>
                   </Link>
                 </SidebarMenuItem>
@@ -49,14 +49,14 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenuButton
                   variant="outline"
                   size="lg"
-                  className="[&>svg]:size-5"
+                  className="justify-center [&>svg]:size-6"
                   tooltip={{
                     children: "Cerrar Sesión",
                     className: "bg-primary text-primary-foreground",
                   }}
                 >
                   <LogOut />
-                  <span>Cerrar Sesión</span>
+                  <span className="group-data-[state=expanded]:inline-flex group-data-[state=collapsed]:hidden">Cerrar Sesión</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

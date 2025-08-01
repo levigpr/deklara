@@ -12,7 +12,7 @@ export default function HistorialPage() {
           <h1 className="text-xl font-semibold">Historial</h1>
         </div>
       </header>
-      <main className="flex-1 overflow-auto p-4 md:p-6">
+      <main className="flex-1 overflow-auto p-4 md:p-6 bg-muted/20">
         <Card>
             <CardHeader>
                 <CardTitle>Historial de Declaraciones</CardTitle>

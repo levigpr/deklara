@@ -40,9 +40,9 @@
   }
 
   .dark {
-    --background: 240 10% 3.9%;
+    --background: 225 10% 4%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
+    --card: 225 10% 8%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
@@ -64,7 +64,7 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 240 10% 3.9%;
+    --sidebar-background: 225 10% 8%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 84 81% 48%;
     --sidebar-primary-foreground: 0 0% 5%;
