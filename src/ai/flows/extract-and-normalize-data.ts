@@ -23,7 +23,7 @@ const ExtractAndNormalizeDataInputSchema = z.object({
 export type ExtractAndNormalizeDataInput = z.infer<typeof ExtractAndNormalizeDataInputSchema>;
 
 const ExtractAndNormalizeDataOutputSchema = z.object({
-  extractedData: z.record(z.any()).describe('The extracted and normalized data in JSON format.'),
+  extractedData: z.any().describe('The extracted and normalized data in JSON format.'),
   documentType: z.string().describe('Type of the document such as credit note, invoice, etc.'),
 });
 export type ExtractAndNormalizeDataOutput = z.infer<typeof ExtractAndNormalizeDataOutputSchema>;
